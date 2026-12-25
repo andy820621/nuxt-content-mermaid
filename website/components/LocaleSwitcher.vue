@@ -17,7 +17,6 @@ const nextLocaleLabel = computed(() => nextLocale.value === 'zh'
       class="icon-button locale-switcher"
       :to="switchLocalePath(nextLocale)"
       :aria-label="nextLocaleLabel"
-      :title="nextLocaleLabel"
     >
       <span>{{ nextLocale === 'zh' ? '中' : 'EN' }}</span>
     </NuxtLink>

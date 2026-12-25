@@ -334,6 +334,50 @@ describe('documentation website site controls', async () => {
     expect(await tooltip.textContent()).toBe(await toggle.getAttribute('aria-label'))
   })
 
+  it('waits before the first tooltip and skips the wait for its neighbour', async () => {
+    const page = await createSiteControlsPage()
+    await page.goto(url('/'), { waitUntil: 'hydration' })
+
+    const toggle = page.getByRole('button', { name: 'Switch to dark mode' })
+    const switcher = page.getByRole('link', { name: 'Switch to Chinese' })
+    // A native title would show a second tooltip.
+    expect(await toggle.getAttribute('title')).toBeNull()
+    expect(await switcher.getAttribute('title')).toBeNull()
+
+    // Timed inside the page, so a slow test runner does not change the result.
+    await page.evaluate(() => {
+      const log: Array<{ at: number, name: string }> = []
+      Object.assign(window, { tooltipLog: log })
+      for (const type of ['pointermove', 'pointerleave']) {
+        for (const element of document.querySelectorAll('.theme-toggle, .locale-switcher'))
+          element.addEventListener(type, () => log.push({ at: performance.now(), name: `${type} ${element.className}` }))
+      }
+      new MutationObserver(() => {
+        const text = document.querySelector('.app-tooltip')?.textContent
+        if (text)
+          log.push({ at: performance.now(), name: `open ${text}` })
+      }).observe(document.body, { childList: true, subtree: true })
+    })
+
+    await toggle.hover()
+    await page.locator('.app-tooltip', { hasText: 'Switch to dark mode' }).waitFor()
+    // Two moves, like a real pointer: reka-ui ignores the single event that both leaves
+    // one trigger and lands on the next.
+    const bounds = await switcher.boundingBox()
+    if (!bounds)
+      throw new Error('Locale switcher must be visible before hovering')
+    await page.mouse.move(bounds.x + 4, bounds.y + bounds.height / 2)
+    await page.evaluate(() => new Promise(requestAnimationFrame))
+    await switcher.hover()
+    await page.locator('.app-tooltip', { hasText: 'Switch to Chinese' }).waitFor()
+
+    const log = await page.evaluate(() =>
+      (window as unknown as { tooltipLog: Array<{ at: number, name: string }> }).tooltipLog)
+    const at = (name: string) => log.find(entry => entry.name.startsWith(name))?.at ?? Number.NaN
+    expect(at('open Switch to dark mode') - at('pointermove icon-button theme-toggle')).toBeGreaterThanOrEqual(400)
+    expect(at('open Switch to Chinese') - at('pointermove icon-button locale-switcher')).toBeLessThan(250)
+  })
+
   it('reveals the next theme action in a tooltip on keyboard focus', async () => {
     const page = await createSiteControlsPage()
     await page.goto(url('/'), { waitUntil: 'hydration' })
