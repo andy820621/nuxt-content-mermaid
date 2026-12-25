@@ -3,7 +3,6 @@ import type { TooltipContentProps } from 'reka-ui'
 import {
   TooltipContent,
   TooltipPortal,
-  TooltipProvider,
   TooltipRoot,
   TooltipTrigger,
 } from 'reka-ui'
@@ -19,24 +18,19 @@ withDefaults(defineProps<{
 </script>
 
 <template>
-  <TooltipProvider
-    :delay-duration="80"
-    :skip-delay-duration="200"
-  >
-    <TooltipRoot>
-      <TooltipTrigger as-child>
-        <slot />
-      </TooltipTrigger>
+  <TooltipRoot>
+    <TooltipTrigger as-child>
+      <slot />
+    </TooltipTrigger>
 
-      <TooltipPortal>
-        <TooltipContent
-          class="app-tooltip"
-          :side="side"
-          :side-offset="sideOffset"
-        >
-          <span role="tooltip">{{ text }}</span>
-        </TooltipContent>
-      </TooltipPortal>
-    </TooltipRoot>
-  </TooltipProvider>
+    <TooltipPortal>
+      <TooltipContent
+        class="app-tooltip"
+        :side="side"
+        :side-offset="sideOffset"
+      >
+        <span role="tooltip">{{ text }}</span>
+      </TooltipContent>
+    </TooltipPortal>
+  </TooltipRoot>
 </template>

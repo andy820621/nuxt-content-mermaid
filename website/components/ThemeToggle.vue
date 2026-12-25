@@ -30,7 +30,6 @@ function toggleTheme(event: MouseEvent) {
         :aria-busy="isTransitioning || undefined"
         :aria-pressed="activeTheme === 'dark'"
         :disabled="isTransitioning"
-        :title="nextThemeLabel"
         @click="toggleTheme"
       >
         <span
